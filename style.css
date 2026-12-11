@@ -1,0 +1,66 @@
+:root { color-scheme: dark; --bg: #121218; --card: #1d1d26; --text: #f2f2f6; --muted: #9d9dab; --blue: #2a7bff; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0 auto; max-width: 480px; padding: 12px 16px 80px; background: var(--bg); color: var(--text); font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; }
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font-size: 1.25rem; }
+h2 { font-size: 1rem; margin: 0 0 8px; }
+.card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+.center { text-align: center; }
+.muted { color: var(--muted); font-size: .875rem; }
+.badge { font-size: .75rem; padding: 4px 8px; border-radius: 999px; background: #33333f; }
+.badge.good { background: #14633a; }
+.badge.test { background: #7a5410; }
+select, input, button { font: inherit; color: var(--text); background: #2b2b37; border: 0; border-radius: 10px; padding: 10px 12px; }
+input { width: 100px; text-align: center; }
+button { cursor: pointer; }
+button:disabled { opacity: .4; cursor: default; }
+.big { font-size: 5rem; font-weight: 700; margin: 8px 0; }
+.big input { width: 3.2ch; padding: 0; font: inherit; background: none; border-bottom: 2px solid #33333f; border-radius: 0; appearance: textfield; }
+.big input::-webkit-inner-spin-button, .big input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.big small { font-size: 1.25rem; color: var(--muted); margin-left: 4px; }
+.row { display: flex; gap: 8px; }
+.row button { flex: 1; font-size: 1.4rem; padding: 14px; }
+.wide { width: 100%; margin-top: 8px; }
+.primary { background: var(--blue); font-weight: 700; }
+.link { background: none; color: var(--muted); padding: 4px 8px; font-size: .8rem; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; }
+.grow { flex: 1; min-width: 0; }
+.block { display: block; }
+.full { width: 100%; text-align: left; }
+.short { width: 64px; }
+.form { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+.row.stepper { align-items: center; }
+.stepper button { flex: 1; font-size: 1.1rem; }
+.stepper label { white-space: nowrap; }
+.stepper input { width: 88px; font-size: 1.25rem; font-weight: 700; }
+.device { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.device button { font-size: .85rem; padding: 6px 10px; }
+#routineRow { margin-bottom: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { font-size: .85rem; padding: 6px 10px; border: 1px solid transparent; }
+.chip.complete { color: var(--muted); }
+.chip.now { border-color: var(--blue); }
+.calendar-head { display: flex; align-items: center; justify-content: space-between; }
+.calendar-head h2 { margin: 0; }
+.calendar-head button { font-size: 1.25rem; padding: 4px 16px; }
+.calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 12px; text-align: center; }
+.calendar .weekday { color: var(--muted); font-size: .75rem; }
+.calendar button { padding: 10px 0; background: none; border: 2px solid transparent; }
+.calendar button.worked { background: #2457b3; font-weight: 700; }
+.calendar button.today { color: #7fb0ff; text-decoration: underline; }
+.calendar button.worked.today { color: var(--text); }
+.calendar button.selected { border-color: var(--text); }
+.total { font-size: 1.75rem; font-weight: 700; margin: 4px 0; }
+#dayDetail h3 { font-size: .85rem; color: var(--muted); margin: 14px 0 4px; }
+li.edit { flex-wrap: wrap; }
+li.edit input { width: 72px; padding: 6px; }
+.rest { position: fixed; bottom: 56px; left: 0; right: 0; margin: auto; max-width: 480px; display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: #26324d; }
+.rest span { flex: 1; }
+.rest strong { font-size: 2rem; margin-left: 8px; font-variant-numeric: tabular-nums; }
+.rest.done { background: var(--blue); }
+body.resting { padding-bottom: 156px; }
+nav { position: fixed; bottom: 0; left: 0; right: 0; margin: auto; max-width: 480px; display: flex; background: var(--card); }
+nav button { flex: 1; background: none; border-radius: 0; padding: 16px; color: var(--muted); }
+nav button.active { color: var(--blue); font-weight: 700; }

@@ -1,0 +1,12 @@
+# GitHub Pages에는 앱 실행에 필요한 파일만 올린다. 아래에 적힌 것 외에는 모두 제외한다.
+*
+!.gitignore
+!index.html
+!style.css
+!manifest.webmanifest
+!sw.js
+!icon.png
+!icon-192.png
+!icon-512.png
+!js/
+!js/*.js

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121218">
+  <title>운동 코치</title>
+  <link rel="icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><img src="icon.png" alt="" width="36" height="36"><h1>운동 코치</h1></header>
+  <main>
+    <div id="workout">
+      <section class="card">
+        <div class="device">
+          <span id="deviceStatus" class="muted grow" role="status">기기 연결 안 됨</span>
+          <button id="deviceConnect" type="button">M5StickS3 연결</button>
+        </div>
+        <div id="routineRow">
+          <label>루틴 <select id="routine"></select></label>
+          <p id="routineNote" class="muted"></p>
+          <div id="routineSteps" class="chips"></div>
+        </div>
+        <label>종목 <select id="exercise"></select></label>
+        <p><span id="badge" class="badge"></span></p>
+        <p id="place" class="muted"></p>
+      </section>
+      <section class="card center">
+        <p id="assistHint" class="muted" hidden>보조 중량 · 숫자가 클수록 쉬워집니다</p>
+        <div id="weightRow" class="row stepper">
+          <button id="weightDown" type="button">−2.5</button>
+          <label><input id="weight" type="number" min="0" step="any" inputmode="decimal" aria-label="중량(kg)"> kg</label>
+          <button id="weightUp" type="button">+2.5</button>
+        </div>
+        <button id="measure" class="wide" type="button" hidden>측정 시작</button>
+        <p id="measureHint" class="muted" hidden>위의 M5StickS3 연결을 누르면 시작할 수 있습니다.</p>
+        <p id="setNo" class="muted"></p>
+        <p class="big"><input id="count" type="number" min="0" step="1" value="0" inputmode="numeric" aria-label="이번 세트 횟수"><small id="unit">회</small></p>
+        <div class="row">
+          <button id="minus" aria-label="하나 빼기">−1</button>
+          <button id="plus" aria-label="하나 더하기">+1</button>
+        </div>
+        <button id="hold" class="wide">시간 재기 시작</button>
+        <button id="save" class="wide primary">세트 완료</button>
+        <p id="status" class="muted" role="status"></p>
+        <p id="setSummary"></p>
+        <label>휴식 시간
+          <select id="restSec">
+            <option value="60">60초</option>
+            <option value="90" selected>90초</option>
+            <option value="120">120초</option>
+            <option value="180">180초</option>
+          </select>
+        </label>
+        <button id="sim" class="link wide">자동 카운트 체험 (모의 센서)</button>
+      </section>
+      <section class="card">
+        <h2>오늘 기록</h2>
+        <ul id="todayList"></ul>
+      </section>
+    </div>
+    <div id="manage" hidden>
+      <section id="splitCard" class="card">
+        <h2>내 분할 루틴</h2>
+        <label>분할
+          <select id="splitCount">
+            <option value="1">무분할</option>
+            <option value="2">2분할</option>
+            <option value="3">3분할</option>
+            <option value="4">4분할</option>
+            <option value="5">5분할</option>
+          </select>
+        </label>
+        <div id="splitTabs" class="chips"></div>
+        <div class="form">
+          <input id="splitLabel" class="full" maxlength="20" placeholder="부위 이름 (선택, 예: 가슴·삼두)" aria-label="부위 이름">
+        </div>
+        <select id="splitExercise" class="full" aria-label="담을 종목"></select>
+        <div class="form">
+          <input id="splitSets" class="short" type="number" min="1" max="20" value="3" inputmode="numeric" aria-label="세트 수">
+          <span>세트</span>
+          <button id="splitAdd" type="button">담기</button>
+        </div>
+        <ul id="splitItems"></ul>
+        <button id="splitSave" class="wide primary" type="button">분할 루틴 저장</button>
+        <p id="splitStatus" class="muted" role="status"></p>
+      </section>
+      <section class="card">
+        <h2>내 루틴</h2>
+        <ul id="routineList"></ul>
+      </section>
+      <section class="card">
+        <h2 id="editorTitle">새 루틴</h2>
+        <input id="routineName" class="full" maxlength="30" placeholder="루틴 이름 (예: 등 운동)" aria-label="루틴 이름">
+        <div class="form">
+          <select id="draftExercise" class="grow" aria-label="추가할 종목"></select>
+          <input id="draftSets" class="short" type="number" min="1" max="20" value="3" inputmode="numeric" aria-label="세트 수">
+          <span>세트</span>
+          <button id="draftAdd" type="button">추가</button>
+        </div>
+        <ul id="draftItems"></ul>
+        <button id="routineSave" class="wide primary" type="button">루틴 저장</button>
+        <button id="routineCancel" class="link wide" type="button">비우기</button>
+        <p id="routineStatus" class="muted" role="status"></p>
+      </section>
+      <section class="card">
+        <h2>내 종목 추가</h2>
+        <input id="newName" class="full" maxlength="30" placeholder="종목 이름 (예: 케이블 크런치)" aria-label="종목 이름">
+        <div class="form">
+          <select id="newMuscle" class="grow" aria-label="부위"></select>
+          <select id="newKind" class="grow" aria-label="기록 방식">
+            <option value="machine">중량</option>
+            <option value="assist">보조 중량 (클수록 쉬움)</option>
+            <option value="body">맨몸</option>
+            <option value="hold">시간</option>
+          </select>
+          <button id="exerciseAdd" type="button">추가</button>
+        </div>
+        <ul id="customList"></ul>
+        <p id="exerciseStatus" class="muted" role="status"></p>
+      </section>
+    </div>
+    <div id="log" hidden>
+      <section class="card">
+        <div class="calendar-head">
+          <button id="prevMonth" type="button" aria-label="이전 달">‹</button>
+          <h2 id="monthTitle"></h2>
+          <button id="nextMonth" type="button" aria-label="다음 달">›</button>
+        </div>
+        <div id="calendar" class="calendar"></div>
+      </section>
+      <section id="dayDetail" class="card"></section>
+      <button id="export" class="wide">기록 백업 내려받기</button>
+    </div>
+  </main>
+  <div id="rest" class="rest" role="timer" hidden>
+    <span>휴식 <strong id="restLeft"></strong></span>
+    <button id="restAdd" type="button">+30초</button>
+    <button id="restSkip" type="button">닫기</button>
+  </div>
+  <nav>
+    <button data-view="workout" class="active">운동</button>
+    <button data-view="manage">루틴</button>
+    <button data-view="log">기록</button>  </nav>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
