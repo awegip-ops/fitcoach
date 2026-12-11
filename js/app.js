@@ -8,7 +8,7 @@ import { startRest } from './restTimer.js';
 import { initManage } from './manage.js';
 import { turnRoutine, nextInSplit } from './split.js';
 import { monthCells, summarize } from './calendar.js';
-import { createDeviceLink, DEVICE_EXERCISES } from './device.js';
+import { createDeviceLink, DEVICE_EXERCISES, prepSeconds } from './device.js';
 import { unlockSound, playCue, cueFor } from './sound.js';
 
 const dayOf = (d = new Date()) =>
@@ -24,6 +24,7 @@ let linked = false; // M5StickS3 연결 여부
 let deviceState = null; // 기기가 마지막으로 알려준 { exerciseId, state }
 let stopping = null; // 측정 종료를 보내고 답을 기다리는 중: 'button' | 'switch'
 let shownExercise = null;
+let countdownTimer = null; // 기기가 대기하는 동안의 화면 카운트다운
 const shownWeights = {}; // 종목별로 마지막에 화면에 있던 중량. 종목을 바꾼 뒤 도착한 세트에 쓴다.
 const link = createDeviceLink({ onStatus: changeLinkStatus, onMessage: receiveFromDevice });
 
@@ -75,6 +76,23 @@ function lockInputs() {
   $('measure').disabled = !linked || Boolean(stopping);
   $('measure').classList.toggle('primary', linked);
   $('save').classList.toggle('primary', !(canMeasure && linked));
+  showCountdown();
+}
+
+// 기기 화면의 남은 시간을 휴대폰에서도 보여준다. 대기를 벗어나면 바로 감춘다.
+function showCountdown() {
+  const waiting = deviceState?.state === 'prep';
+  $('countdown').hidden = !waiting;
+  if (!waiting) {
+    clearInterval(countdownTimer);
+    countdownTimer = null;
+    return;
+  }
+  if (countdownTimer) return;
+  const end = Date.now() + prepSeconds(deviceState.exerciseId) * 1000;
+  const tick = () => ($('countdownNumber').textContent = Math.max(1, Math.ceil((end - Date.now()) / 1000)));
+  tick();
+  countdownTimer = setInterval(tick, 200);
 }
 
 function stopSim(message = '') {
@@ -318,9 +336,10 @@ function toggleMeasure() {
     stopHold();
     showCount(0);
     link.send(`G,${DEVICE_EXERCISES.indexOf(current().id)}`);
-    deviceState = { exerciseId: current().id, state: 'prep' };
+    const state = prepSeconds(current().id) ? 'prep' : 'calibrate';
+    deviceState = { exerciseId: current().id, state };
     $('status').textContent = '';
-    showDeviceStatus(`연결됨 · ${DEVICE_TEXT.prep}`);
+    showDeviceStatus(`연결됨 · ${DEVICE_TEXT[state]}`);
   }
   lockInputs();
 }

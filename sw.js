@@ -1,5 +1,5 @@
 // 연결되면 최신 파일을 받고, 끊기면 저장해 둔 파일로 실행한다.
-const CACHE = 'fitcoach-v18';
+const CACHE = 'fitcoach-v19';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'icon.png', 'icon-192.png', 'icon-512.png',
   'js/app.js', 'js/calendar.js', 'js/device.js', 'js/dom.js', 'js/exercises.js', 'js/manage.js', 'js/plan.js',

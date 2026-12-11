@@ -9,6 +9,10 @@ export const DEVICE_EXERCISES = [
   'latpulldown', 'legextension', 'chestpress', 'squat', 'lunge', 'pullup', 'assistpullup', 'assistdip', 'platechestpress',
 ];
 
+// 시작을 누른 뒤 기다리는 종목과 시간. 펌웨어의 EXERCISES(prepMs)와 맞춘다. 나머지는 바로 보정한다.
+const PREP_EXERCISES = ['squat', 'lunge', 'pullup', 'assistpullup', 'assistdip'];
+export const prepSeconds = (exerciseId) => (PREP_EXERCISES.includes(exerciseId) ? 5 : 0);
+
 const STATES = { I: 'select', P: 'prep', M: 'calibrate', G: 'measure' };
 const number = (text) => (/^\d+$/.test(text) ? Number(text) : null);
 
