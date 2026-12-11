@@ -1,12 +1,15 @@
 // 휴대폰에서 내는 알림음. 이어폰을 끼고 있으면 이어폰으로 들린다.
-// 음 높이와 길이는 펌웨어(기기 단독으로 쓸 때의 소리)와 맞춘다. [주파수 Hz, 길이 초, 시작 초]
+// 이어폰으로 들어도 날카롭지 않게 기기 스피커보다 낮은 음을 쓴다. 길이와 박자는 펌웨어와 같다.
+// [주파수 Hz, 길이 초, 시작 초]
 const CUES = {
-  ready: [[1000, 0.4, 0]], // 시작 자세 확인, 이제 운동
-  rep: [[2200, 0.08, 0]],
-  go: [[1800, 0.15, 0], [2700, 0.3, 0.17]], // 어시스트 딥스 준비 완료
-  set: [[1500, 0.15, 0], [1500, 0.15, 0.22]],
-  rest: [[880, 0.15, 0], [880, 0.15, 0.25], [880, 0.15, 0.5]], // 휴식 끝
+  ready: [[587, 0.4, 0]], // 시작 자세 확인, 이제 운동
+  rep: [[660, 0.09, 0]],
+  go: [[523, 0.15, 0], [784, 0.3, 0.17]], // 어시스트 딥스 준비 완료
+  set: [[523, 0.15, 0], [523, 0.15, 0.22]],
+  rest: [[440, 0.15, 0], [440, 0.15, 0.25], [440, 0.15, 0.5]], // 휴식 끝
 };
+const VOLUME = 0.12; // 0~1
+const FADE = 0.02; // 갑자기 켜지고 꺼지면 '딱' 소리가 나서 서서히 키우고 줄인다
 
 let audio = null;
 
@@ -27,10 +30,14 @@ export function playCue(name) {
     const osc = audio.createOscillator();
     const gain = audio.createGain();
     osc.frequency.value = frequency;
-    gain.gain.value = 0.3;
+    const at = audio.currentTime + delay;
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(VOLUME, at + FADE);
+    gain.gain.setValueAtTime(VOLUME, at + length - FADE);
+    gain.gain.linearRampToValueAtTime(0, at + length);
     osc.connect(gain).connect(audio.destination);
-    osc.start(audio.currentTime + delay);
-    osc.stop(audio.currentTime + delay + length);
+    osc.start(at);
+    osc.stop(at + length);
   }
 }
 
