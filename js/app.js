@@ -9,6 +9,7 @@ import { initManage } from './manage.js';
 import { turnRoutine, nextInSplit } from './split.js';
 import { monthCells, summarize } from './calendar.js';
 import { createDeviceLink, DEVICE_EXERCISES } from './device.js';
+import { unlockSound, playCue, cueFor } from './sound.js';
 
 const dayOf = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -275,6 +276,7 @@ function followDevice(exerciseId) {
 function receiveSet(message) {
   link.send(`A,${message.seq}`); // 받았다고 알려야 기기가 다시 보내지 않는다
   if (data.records.some((r) => r.deviceKey === message.key)) return;
+  if (measuring()) playCue('set'); // 다시 연결했을 때 밀려 들어온 세트에는 소리를 내지 않는다
   const ex = findExercise(message.exerciseId);
   const typed = current().id === ex.id ? Number($('weight').value) : shownWeights[ex.id];
   const weight = ex.kind !== 'machine' ? 0 : typed >= 0 ? typed : startingWeight(ex, data.records, dayOf());
@@ -292,6 +294,8 @@ function receiveFromDevice(message) {
     if (state !== 'select') return; // 종료를 보내기 전에 온 알림
     stopping = null;
   }
+  const cue = cueFor(message, deviceState?.state);
+  if (cue) playCue(cue);
   deviceState = { exerciseId: message.exerciseId, state };
   if (measuring()) {
     stopSim();
@@ -305,6 +309,7 @@ function receiveFromDevice(message) {
 }
 
 function toggleMeasure() {
+  unlockSound();
   if (measuring()) {
     link.send('E');
     stopping = 'button';
@@ -361,6 +366,7 @@ async function toggleDevice() {
     link.disconnect();
     return;
   }
+  unlockSound(); // 기기 버튼으로 시작해도 소리가 나도록 연결할 때 준비한다
   $('deviceConnect').disabled = true;
   showDeviceStatus('기기를 찾는 중...');
   try {

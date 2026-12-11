@@ -1,10 +1,11 @@
 // 휴식 타이머: 하단에 크게 표시, 끝나면 소리·진동, 휴식 중 화면 꺼짐 방지.
+import { unlockSound, playCue } from './sound.js';
+
 const $ = (id) => document.getElementById(id);
 
 let end = 0;
 let timer = null;
 let lock = null;
-let audio = null;
 
 async function keepAwake() {
   if (lock && !lock.released) return;
@@ -21,19 +22,6 @@ function release() {
   lock = null;
 }
 
-function beep() {
-  if (!audio) return;
-  for (const delay of [0, 0.25, 0.5]) {
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    osc.frequency.value = 880;
-    gain.gain.value = 0.25;
-    osc.connect(gain).connect(audio.destination);
-    osc.start(audio.currentTime + delay);
-    osc.stop(audio.currentTime + delay + 0.15);
-  }
-}
-
 function tick() {
   const left = Math.ceil((end - Date.now()) / 1000);
   const done = left <= 0;
@@ -42,7 +30,7 @@ function tick() {
   if (done) {
     clearInterval(timer);
     timer = null;
-    beep();
+    playCue('rest');
     navigator.vibrate?.([300, 150, 300]);
     release();
   }
@@ -56,13 +44,7 @@ function run() {
 }
 
 export function startRest(sec) {
-  // 소리는 버튼을 누른 순간에 준비해야 나중에 재생할 수 있다.
-  try {
-    audio ??= new AudioContext();
-    audio.resume();
-  } catch {
-    audio = null;
-  }
+  unlockSound();
   end = Date.now() + sec * 1000;
   $('rest').hidden = false;
   document.body.classList.add('resting');
