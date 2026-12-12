@@ -41,7 +41,7 @@ export const EXERCISES = [
   { id: 'plank', name: '플랭크', muscle: '복근', kind: 'hold', sensor: null, support: 'manual', repMin: 30, repMax: 60,
     place: '시간으로 기록' },
   weighted('benchpress', '벤치프레스', '가슴', 8, 12, 20, '중량은 바 무게를 포함해 기록'),
-  weighted('seatedrow', '시티드 로우', '등', 8, 12, 25),
+  withMeasure(weighted('seatedrow', '시티드 로우', '등', 8, 12, 25)),
   weighted('shoulderpress', '덤벨 숄더프레스', '어깨', 8, 12, 6, DUMBBELL),
   weighted('lateralraise', '사이드 레터럴 레이즈', '어깨', 12, 15, 4, DUMBBELL),
   weighted('dumbbellcurl', '덤벨 컬', '팔', 10, 15, 6, DUMBBELL),
@@ -58,18 +58,28 @@ export const MUSCLES = ['가슴', '등', '어깨', '팔', '하체', '복근'];
 let custom = [];
 
 export function setCustomExercises(list) {
-  custom = list;
+  custom = list.map(withMeasure);
 }
 
-/** 사용자가 직접 추가한 종목. 자동 측정은 지원하지 않는다. */
+/**
+ * 직접 추가한 중량 종목(보조 제외)과 시티드 로우는 기구의 중량판에 자석으로 붙여 위아래 직선운동으로 잰다.
+ * 이전에 추가한 종목도 불러올 때 같은 방식으로 맞춘다. 맨몸·시간·보조 종목은 수동 기록이다.
+ */
+export function withMeasure(exercise) {
+  return exercise.kind === 'machine' && !exercise.assist
+    ? { ...exercise, sensor: 'linear', support: 'test', place: '중량판에 자석 고정' }
+    : exercise;
+}
+
+/** 사용자가 직접 추가한 종목. */
 export function makeCustomExercise(id, name, muscle, type) {
   const assist = type === 'assist';
   const kind = assist ? 'machine' : type;
   const [repMin, repMax] = kind === 'hold' ? [30, 60] : [8, 12];
-  return {
+  return withMeasure({
     id, name, muscle, kind, sensor: null, support: 'manual', repMin, repMax, place: '직접 추가한 종목',
     ...(assist && { assist }),
-  };
+  });
 }
 
 export const allExercises = () => [...EXERCISES, ...custom];

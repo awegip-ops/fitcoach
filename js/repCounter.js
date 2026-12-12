@@ -24,7 +24,9 @@ export const DEFAULTS = {
   tiltLow: 20,
   leverMin: 10,      // deg, 이보다 작은 움직임은 흔들림으로 본다
   leverRatio: 0.6,
-  velThreshold: 0.2, // m/s
+  velThreshold: 0.06, // m/s (느리거나 짧은 기구 동작도 잡도록 낮췄다)
+  quietAcc: 0.05,    // m/s^2, 이보다 작은 가속도가 이어지면 정지로 본다
+  leakSec: 8,        // 속도 누적 오차를 지우는 시간 상수
 };
 
 export class RepCounter {
@@ -43,6 +45,10 @@ export class RepCounter {
     this.lastT = null;
     this.acc = 0;        // 필터를 거친 상하 가속도 m/s^2
     this.vel = 0;
+    this.absAcc = 0;     // 가속도 크기의 최근 평균
+    this.g0 = 1;         // 멈춰 있을 때 센서가 읽는 중력 크기 (g)
+    this.quietLimit = this.cfg.quietAcc; // 이보다 작은 가속도가 이어지면 정지로 본다
+    this.velLimit = this.cfg.velThreshold; // 이 속도를 넘으면 움직임으로 본다
     this.dir = { either: 0, lever: 0, down: -1 }[this.mode] ?? 1; // 1회를 시작하는 방향 (1 위, -1 아래, 0 아직 모름)
     this.quietSince = null;
     this.primed = false; // either: 준비 완료를 알렸는지
@@ -70,6 +76,7 @@ export class RepCounter {
         this.base = unit(sum);
         this.up = this.base;
         this.lastT = t;
+        this.#measureRest();
         events.push({ type: 'ready' });
       }
       return events;
@@ -101,6 +108,24 @@ export class RepCounter {
       }
     }
     return events;
+  }
+
+  // 멈춰 있는 동안의 값으로 이 기기의 기준을 잡는다. 센서마다 가만히 있어도 1g에서 조금 벗어나고 잡음 크기가 달라서,
+  // 중력 크기를 기준으로 삼고, 잡음이 작으면 정지 판정을 더 민감하게 한다 (느리고 작은 동작도 잡으려고).
+  #measureRest() {
+    const n = this.calib.length;
+    const mean = this.calib.reduce((s, c) => [s[0] + c.a[0], s[1] + c.a[1], s[2] + c.a[2]], [0, 0, 0]).map((v) => v / n);
+    this.g0 = norm(mean);
+    let acc = 0;
+    let sum = 0;
+    for (let i = 1; i < n; i++) {
+      const dt = Math.min(Math.max(this.calib[i].t - this.calib[i - 1].t, 0), 0.1);
+      acc += ((dot(this.calib[i].a, this.base) - this.g0) * 9.81 - acc) * Math.min(dt / 0.08, 1);
+      sum += Math.abs(acc);
+    }
+    const noise = n > 1 ? sum / (n - 1) : 0;
+    this.quietLimit = Math.min(Math.max(this.cfg.quietAcc, 7 * noise), 0.25);
+    this.velLimit = Math.min(Math.max(this.cfg.velThreshold, 5 * noise), 0.2);
   }
 
   #prime(t, events) {
@@ -205,12 +230,13 @@ export class RepCounter {
   }
 
   #linear(t, a, g, dt, events) {
-    const raw = (dot(a, this.up) - 1) * 9.81;
+    const raw = (dot(a, this.up) - this.g0) * 9.81;
     this.acc += (raw - this.acc) * Math.min(dt / 0.08, 1);
-    this.vel = (this.vel + this.acc * dt) * (1 - dt / 4); // 누적 오차를 서서히 제거
+    this.vel = (this.vel + this.acc * dt) * (1 - dt / this.cfg.leakSec); // 누적 오차를 서서히 제거
 
-    // 정지 상태가 이어지면 속도를 0으로 되돌린다.
-    if (Math.abs(this.acc) < 0.25 && norm(g) < 10) {
+    // 정지 상태가 이어지면 속도를 0으로 되돌린다. 센서 잡음에 흔들리지 않게 가속도 크기는 0.25초 평균으로 본다.
+    this.absAcc += (Math.abs(this.acc) - this.absAcc) * Math.min(dt / 0.25, 1);
+    if (this.absAcc < this.quietLimit && norm(g) < 10) {
       this.quietSince ??= t;
       if (t - this.quietSince > 0.5) this.vel = 0;
       if (t - this.quietSince > 3) this.phase = 'idle'; // 남은 오차로 시작된 가짜 동작 취소
@@ -219,7 +245,7 @@ export class RepCounter {
       this.moved = true;
     }
 
-    const th = this.cfg.velThreshold;
+    const th = this.velLimit;
     // 첫 횟수가 세어지기 전까지는 방향을 정해 두지 않는다. 한 번 세면 세트가 끝날 때까지 유지한다.
     if (this.mode === 'either' && this.phase === 'idle' && this.reps === 0) {
       this.dir = Math.abs(this.vel) > th ? Math.sign(this.vel) : 0;

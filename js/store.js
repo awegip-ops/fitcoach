@@ -39,3 +39,14 @@ export const loadRestSec = () => {
   }
 };
 export const saveRestSec = (sec) => write(REST_KEY, String(sec));
+
+// 기기의 "직접 추가 기구" 칸에 마지막으로 올린 종목. 다시 연결해 밀린 세트가 들어올 때 어느 종목인지 알려준다.
+const CUSTOM_SLOT_KEY = 'fitcoach.customSlot';
+export const loadCustomSlot = () => {
+  try {
+    return localStorage.getItem(CUSTOM_SLOT_KEY);
+  } catch {
+    return null;
+  }
+};
+export const saveCustomSlot = (id) => write(CUSTOM_SLOT_KEY, id);

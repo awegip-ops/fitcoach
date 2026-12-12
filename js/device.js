@@ -9,6 +9,19 @@ export const DEVICE_EXERCISES = [
   'latpulldown', 'legextension', 'chestpress', 'squat', 'lunge', 'pullup', 'assistpullup', 'assistdip', 'platechestpress',
 ];
 
+// 기기에 따로 칸이 없는 중량 종목(직접 추가한 종목, 시티드 로우)은 모두 이 한 칸을 같이 쓴다. 어느 종목인지는 앱이 기억한다.
+export const CUSTOM_SLOT = DEVICE_EXERCISES.length;
+export const CUSTOM_ID = 'custom';
+
+/** 기기에서 쓰는 종목 번호. 기기가 측정하지 못하는 종목은 -1. */
+export function deviceIndexOf(exercise) {
+  const index = DEVICE_EXERCISES.indexOf(exercise?.id);
+  if (index >= 0) return index;
+  return exercise?.sensor === 'linear' ? CUSTOM_SLOT : -1;
+}
+
+const exerciseAt = (index) => DEVICE_EXERCISES[index] ?? (index === CUSTOM_SLOT ? CUSTOM_ID : undefined);
+
 // 시작을 누른 뒤 기다리는 종목과 시간. 펌웨어의 EXERCISES(prepMs)와 맞춘다. 나머지는 바로 보정한다.
 const PREP_EXERCISES = ['squat', 'lunge', 'pullup', 'assistpullup', 'assistdip'];
 export const prepSeconds = (exerciseId) => (PREP_EXERCISES.includes(exerciseId) ? 5 : 0);
@@ -20,19 +33,19 @@ const number = (text) => (/^\d+$/.test(text) ? Number(text) : null);
 export function parseMessage(text) {
   const [type, ...rest] = text.split(',');
   if (type === 'T' && rest.length === 2) {
-    const exerciseId = DEVICE_EXERCISES[number(rest[0])];
+    const exerciseId = exerciseAt(number(rest[0]));
     const state = STATES[rest[1]];
     return exerciseId && state ? { type: 'state', exerciseId, state } : null;
   }
   if (type === 'R' && rest.length === 2) {
-    const exerciseId = DEVICE_EXERCISES[number(rest[0])];
+    const exerciseId = exerciseAt(number(rest[0]));
     const reps = number(rest[1]);
     return exerciseId && reps !== null ? { type: 'rep', exerciseId, reps } : null;
   }
   if (type === 'S' && rest.length === 4) {
     const [boot, seqText, index, repsText] = rest;
     const seq = number(seqText);
-    const exerciseId = DEVICE_EXERCISES[number(index)];
+    const exerciseId = exerciseAt(number(index));
     const reps = number(repsText);
     if (!/^[0-9a-f]{4}$/.test(boot) || seq === null || !exerciseId || !reps) return null;
     return { type: 'set', key: `${boot}-${seq}`, seq, exerciseId, reps };

@@ -2,13 +2,13 @@ import { allExercises, findExercise, setCustomExercises, typeLabel, weightText, 
 import { RepCounter } from './repCounter.js';
 import { simulate } from './simulator.js';
 import { startingWeight, routineProgress, nextExercise } from './plan.js';
-import { data, save, loadRestSec, saveRestSec } from './store.js';
+import { data, save, loadRestSec, saveRestSec, loadCustomSlot, saveCustomSlot } from './store.js';
 import { $, el, button, option } from './dom.js';
 import { startRest } from './restTimer.js';
 import { initManage } from './manage.js';
 import { turnRoutine, nextInSplit } from './split.js';
 import { monthCells, summarize } from './calendar.js';
-import { createDeviceLink, DEVICE_EXERCISES, prepSeconds } from './device.js';
+import { createDeviceLink, deviceIndexOf, prepSeconds, CUSTOM_ID, CUSTOM_SLOT } from './device.js';
 import { unlockSound, playCue, cueFor } from './sound.js';
 
 const dayOf = (d = new Date()) =>
@@ -24,6 +24,7 @@ let linked = false; // M5StickS3 연결 여부
 let deviceState = null; // 기기가 마지막으로 알려준 { exerciseId, state }
 let stopping = null; // 측정 종료를 보내고 답을 기다리는 중: 'button' | 'switch'
 let shownExercise = null;
+let customOnDevice = loadCustomSlot(); // 기기의 "직접 추가 기구" 칸에 올라가 있는 종목
 let countdownTimer = null; // 기기가 대기하는 동안의 화면 카운트다운
 const shownWeights = {}; // 종목별로 마지막에 화면에 있던 중량. 종목을 바꾼 뒤 도착한 세트에 쓴다.
 const link = createDeviceLink({ onStatus: changeLinkStatus, onMessage: receiveFromDevice });
@@ -69,7 +70,7 @@ function lockInputs() {
   for (const id of ['save', 'plus', 'minus', 'count']) $(id).disabled = busy;
   $('sim').disabled = measuring();
   // 측정할 수 있는 종목이면 연결 전에도 버튼을 보여주고, 누르려면 무엇이 필요한지 알려준다.
-  const canMeasure = measuring() || DEVICE_EXERCISES.includes(current()?.id);
+  const canMeasure = measuring() || deviceIndexOf(current()) >= 0;
   $('measure').hidden = !canMeasure;
   $('measureHint').hidden = !canMeasure || linked;
   $('measure').textContent = measuring() ? '측정 종료' : '측정 시작';
@@ -272,15 +273,30 @@ function showDeviceStatus(text) {
   $('deviceStatus').textContent = text;
 }
 
+// 직접 추가한 종목은 기기의 한 칸을 같이 쓰므로, 지금 어느 종목인지 기억해 둔다.
+function rememberCustom(index) {
+  if (index !== CUSTOM_SLOT || customOnDevice === current().id) return;
+  customOnDevice = current().id;
+  saveCustomSlot(customOnDevice);
+}
+
+// 기기가 말하는 종목을 앱의 종목 번호로 바꾼다. 알 수 없으면 null.
+function resolveExercise(id) {
+  if (id !== CUSTOM_ID) return id;
+  if (findExercise(customOnDevice)) return customOnDevice;
+  return deviceIndexOf(current()) === CUSTOM_SLOT ? current().id : null;
+}
+
 // 앱에서 고른 종목을 기기에도 알려준다. 기기가 측정 중이면 기기가 무시한다.
 function syncDevice() {
   if (!linked) return;
-  const index = DEVICE_EXERCISES.indexOf(current().id);
+  const index = deviceIndexOf(current());
   if (index < 0) {
     showDeviceStatus('연결됨 · 이 종목은 수동 기록입니다');
     return;
   }
   showDeviceStatus(`연결됨 · ${DEVICE_TEXT[deviceState?.state] ?? '확인 중'}`);
+  rememberCustom(index);
   if (deviceState?.exerciseId !== current().id) link.send(`X,${index}`);
 }
 
@@ -294,14 +310,17 @@ function followDevice(exerciseId) {
 function receiveSet(message) {
   link.send(`A,${message.seq}`); // 받았다고 알려야 기기가 다시 보내지 않는다
   if (data.records.some((r) => r.deviceKey === message.key)) return;
-  if (measuring()) playCue('set'); // 다시 연결했을 때 밀려 들어온 세트에는 소리를 내지 않는다
   const ex = findExercise(message.exerciseId);
+  if (!ex) return; // 어느 종목인지 알 수 없는 세트는 저장하지 않는다
+  if (measuring()) playCue('set'); // 다시 연결했을 때 밀려 들어온 세트에는 소리를 내지 않는다
   const typed = current().id === ex.id ? Number($('weight').value) : shownWeights[ex.id];
   const weight = ex.kind !== 'machine' ? 0 : typed >= 0 ? typed : startingWeight(ex, data.records, dayOf());
   addSet(ex, weight, message.reps, { source: 'sensor', deviceKey: message.key });
 }
 
-function receiveFromDevice(message) {
+function receiveFromDevice(raw) {
+  const message = { ...raw, exerciseId: resolveExercise(raw.exerciseId) };
+  if (!message.exerciseId) return;
   if (message.type === 'set') {
     receiveSet(message);
     return;
@@ -335,7 +354,9 @@ function toggleMeasure() {
     stopSim();
     stopHold();
     showCount(0);
-    link.send(`G,${DEVICE_EXERCISES.indexOf(current().id)}`);
+    const index = deviceIndexOf(current());
+    rememberCustom(index);
+    link.send(`G,${index}`);
     const state = prepSeconds(current().id) ? 'prep' : 'calibrate';
     deviceState = { exerciseId: current().id, state };
     $('status').textContent = '';
